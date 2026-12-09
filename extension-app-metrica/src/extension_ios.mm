@@ -1,11 +1,15 @@
 #if defined(DM_PLATFORM_IOS)
 
+#define DLIB_LOG_DOMAIN "AppMetrica"
+
 #include "extension_private.h"
 #include "extension_callback_private.h"
 
 using namespace dmAppMetrica;
 
-#import <YandexMobileMetrica/YandexMobileMetrica.h>
+// AppMetrica SDK 7 (Swift Package Manager). The SDK 4 API (YMMYandexMetrica) is replaced
+// by AMAAppMetrica.
+#import <AppMetricaCore/AppMetricaCore.h>
 
 namespace dmAppMetrica {
 	void SendSimpleMessage(MessageId type, NSString *key, NSString *value) {
@@ -14,15 +18,19 @@ namespace dmAppMetrica {
 		AddToQueueCallback(type, buffer);
 	}
 
-	YMMAdType stringToAdType(NSString *adType) {
+	AMAAdType stringToAdType(NSString *adType) {
 		if ([adType isEqualToString:@"BANNER"]) {
-			return YMMAdTypeBanner;
+			return AMAAdTypeBanner;
 		} else if ([adType isEqualToString:@"REWARDED"]) {
-			return YMMAdTypeRewarded;
+			return AMAAdTypeRewarded;
 		} else if ([adType isEqualToString:@"INTERSTITIAL"]) {
-			return YMMAdTypeInterstitial;
+			return AMAAdTypeInterstitial;
+		} else if ([adType isEqualToString:@"NATIVE"]) {
+			return AMAAdTypeNative;
+		} else if ([adType isEqualToString:@"APP_OPEN"]) {
+			return AMAAdTypeAppOpen;
 		}
-		return YMMAdTypeUnknown;
+		return AMAAdTypeUnknown;
 	}
 }
 
@@ -34,33 +42,43 @@ namespace dmAppMetrica {
 @implementation ExtensionInterface
 
 -(id)init:(NSString*)apiKey {
-	YMMYandexMetricaConfiguration *configuration = [[YMMYandexMetricaConfiguration alloc] initWithApiKey:apiKey];
-	//configuration.logs = YES;
-	[YMMYandexMetrica activateWithConfiguration:configuration];
+	// nil for an invalid API key
+	AMAAppMetricaConfiguration *configuration = [[AMAAppMetricaConfiguration alloc] initWithAPIKey:apiKey];
+	if (configuration == nil) {
+		dmLogError("AppMetrica: invalid API key '%s'", apiKey.UTF8String);
+		return self;
+	}
+	//configuration.logsEnabled = YES;
+	[AMAAppMetrica activateWithConfiguration:configuration];
 	SendSimpleMessage(MSG_TYPE_NONE, @"init", apiKey);
 	return self;
 }
 
 -(void)ReportEvent:(NSString*)event eventParameters:(NSString*)eventParameters {
 	if (eventParameters.length == 0) {
-		[YMMYandexMetrica reportEvent:event onFailure:nil];
+		[AMAAppMetrica reportEvent:event onFailure:nil];
 	} else {
 		NSData *data = [eventParameters dataUsingEncoding:NSUTF8StringEncoding];
 		NSError *err = nil;
-		NSDictionary *params = [NSJSONSerialization JSONObjectWithData:data options:0 error:&err];
-		if (!err) {
-			[YMMYandexMetrica reportEvent:event parameters:params onFailure:nil];
+		id params = [NSJSONSerialization JSONObjectWithData:data options:0 error:&err];
+		if (!err && [params isKindOfClass:[NSDictionary class]]) {
+			[AMAAppMetrica reportEvent:event parameters:params onFailure:nil];
 		}
 	}
 }
 
 -(void)SendRevenue:(NSString*)money networkName:(NSString*)networkName adUnitId:(NSString*)adUnitId precision:(NSString*)precision adType:(NSString*)adType {
-	YMMMutableAdRevenueInfo *adRevenue = [[YMMMutableAdRevenueInfo alloc] initWithAdRevenue:[NSDecimalNumber decimalNumberWithString:money] currency:@"USD"];
+	NSDecimalNumber *revenue = [NSDecimalNumber decimalNumberWithString:money];
+	if ([revenue isEqualToNumber:[NSDecimalNumber notANumber]]) {
+		dmLogError("AppMetrica: invalid revenue '%s'", money.UTF8String);
+		return;
+	}
+	AMAMutableAdRevenueInfo *adRevenue = [[AMAMutableAdRevenueInfo alloc] initWithAdRevenue:revenue currency:@"USD"];
 	adRevenue.adNetwork = networkName;
 	adRevenue.adUnitID = adUnitId;
 	adRevenue.precision = precision;
 	adRevenue.adType = stringToAdType(adType);
-	[YMMYandexMetrica reportAdRevenue:adRevenue onFailure:nil];
+	[AMAAppMetrica reportAdRevenue:adRevenue onFailure:nil];
 }
 
 @end

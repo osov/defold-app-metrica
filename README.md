@@ -6,6 +6,12 @@ _“This plugin is not endorsed or sponsored by Yandex LLC. This is an independe
 
 This native extension doesn't implement all Yandex.Metrica functions, but they are enough to track most of the stats of your game.
 
+## iOS: AppMetrica SDK 7 with Swift Package Manager
+
+On iOS the extension uses [AppMetrica SDK](https://github.com/appmetrica/appmetrica-sdk-ios) 7 (`AppMetricaCore`, `AppMetricaCrashes`, `AppMetricaAdSupport`), resolved with [Swift Package Manager](https://defold.com/manuals/extensions-spm) from `extension-app-metrica/manifests/ios/SwiftPackages.json`. It needs a Defold version whose build server supports Swift packages, and iOS 15.0 or later.
+
+The Yandex Mobile Ads SDK 8 depends on AppMetrica 7 too. Together with [defold-yandex-easy-monetization](https://github.com/osov/defold-yandex-easy-monetization), both extensions share one copy of AppMetrica. Do not combine this extension with another one that brings AppMetrica (or the old `YandexMobileMetrica`) through CocoaPods: the application would contain two copies of the SDK.
+
 ## How do I use this extension ?
 ### 1. Add AppMetrica As Dependency
 

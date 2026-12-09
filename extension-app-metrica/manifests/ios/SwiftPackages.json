@@ -1,0 +1,11 @@
+{
+  "platform": "ios",
+  "minVersion": "15.0",
+  "packages": [
+    {
+      "url": "https://github.com/appmetrica/appmetrica-sdk-ios",
+      "from": "7.0.0",
+      "products": ["AppMetricaCore", "AppMetricaCrashes", "AppMetricaAdSupport"]
+    }
+  ]
+}
